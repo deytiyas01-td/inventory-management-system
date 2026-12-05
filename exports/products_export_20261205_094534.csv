@@ -1,0 +1,15 @@
+product_code,name,category,description,purchase_price,selling_price,quantity,min_stock_level,supplier,manufacturing_date,expiry_date,date_added
+PRD-1001,Wireless Ergonomic Mouse,Electronics,2.4GHz silent wireless mouse with USB-C charging,18.5,34.99,51,15,Apex Tech Distributors,,,2026-12-05 09:45:14
+PRD-1002,Mechanical Keyboard RGB,Electronics,Compact 75% tactile mechanical keyboard,45.0,89.99,24,10,Apex Tech Distributors,,,2026-12-05 09:45:14
+PRD-1003,27-inch 4K IPS Monitor,Electronics,Ultra-thin bezel 4K UHD USB-C display,210.0,349.0,7,10,Apex Tech Distributors,,,2026-12-05 09:45:14
+PRD-1004,USB-C Multiport Hub 7-in-1,Electronics,"HDMI 4K, 100W PD, SD/TF, 3x USB 3.0",16.0,39.99,0,12,Apex Tech Distributors,,,2026-12-05 09:45:14
+PRD-1005,A4 Premium Copy Paper (500 Sheets),Office Supplies,80gsm bright white laser/inkjet paper,4.2,8.5,120,30,Metro Office Wholesale,,,2026-12-05 09:45:14
+PRD-1006,Gel Ink Pens Box (12 Pack),Office Supplies,0.5mm quick-dry black gel pens,5.0,11.99,65,20,Metro Office Wholesale,,,2026-12-05 09:45:14
+PRD-1007,Ergonomic Mesh Office Chair,Office Supplies,Lumbar support adjustable swivel chair,115.0,219.0,6,8,Metro Office Wholesale,,,2026-12-05 09:45:14
+PRD-1008,Arabica Whole Bean Coffee 1kg,Beverages & Pantry,Medium roast specialty coffee beans,12.5,24.99,32,10,FreshBrew & Pantry Co.,2026-06-28,2026-12-19,2026-12-05 09:45:14
+PRD-1009,Organic Green Tea Bags (100ct),Beverages & Pantry,Individually wrapped antioxidant tea,7.8,16.5,40,15,FreshBrew & Pantry Co.,2026-10-21,2027-06-03,2026-12-05 09:45:14
+PRD-1010,Sparkling Mineral Water (24pk),Beverages & Pantry,330ml aluminum cans case,9.0,18.0,8,12,FreshBrew & Pantry Co.,2026-10-21,2027-06-03,2026-12-05 09:45:14
+PRD-1011,Cordless Drill Driver Kit 20V,Hardware & Tools,Brushless drill with 2 batteries & case,68.0,129.0,15,5,IronClad Hardware Supply,,,2026-12-05 09:45:14
+PRD-1012,Precision Screwdriver Set 32pc,Hardware & Tools,Magnetic S2 steel bits for electronics,11.0,22.99,38,10,IronClad Hardware Supply,,,2026-12-05 09:45:14
+PRD-1013,Industrial First Aid Kit,Health & Safety,OSHA compliant 150-piece emergency kit,19.0,36.5,18,8,IronClad Hardware Supply,2026-10-21,2027-06-03,2026-12-05 09:45:14
+PRD-1014,Hand Sanitizer Gel 500ml,Health & Safety,70% ethyl alcohol moisturizing pump,3.2,7.99,5,15,FreshBrew & Pantry Co.,2026-06-28,2026-12-19,2026-12-05 09:45:14

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Stock Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Stock Management & Audit</h4>
+        <p class="text-muted small mb-0">Adjust inventory levels, monitor low-stock/expiry alerts, and review stock movements</p>
+    </div>
+    <a href="{{ url_for('export_report', report_type='stock') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-file-csv me-1"></i>Export Stock CSV
+    </a>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Manual Stock Adjustment -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="fa-solid fa-sliders text-primary me-2"></i>Manual Stock Adjustment</div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Product <span class="text-danger">*</span></label>
+                        <select name="product_id" class="form-select" required>
+                            <option value="">Select Product...</option>
+                            {% for p in products %}
+                            <option value="{{ p.id }}">{{ p.product_code }} - {{ p.name }} (Current: {{ p.quantity }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Action Type</label>
+                            <select name="adjustment_type" class="form-select" required>
+                                <option value="IN">Add Stock (+ IN)</option>
+                                <option value="OUT">Reduce Stock (- OUT)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Quantity</label>
+                            <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Reason / Reference</label>
+                        <input type="text" name="reason" class="form-control" placeholder="e.g. Physical count correction, Damaged goods...">
+                    </div>
+                    <button type="submit" class="btn btn-gradient w-100">
+                        <i class="fa-solid fa-check me-1"></i>Apply Stock Adjustment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Panel -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Stock & Expiry Warnings</span>
+                <span class="badge bg-danger">{{ out_of_stock|length }} Out / {{ low_stock|length }} Low / {{ expiring|length }} Expiring</span>
+            </div>
+            <div class="card-body p-0" style="max-height: 310px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Product</th>
+                            <th>Qty</th>
+                            <th>Min</th>
+                            <th>Alert</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in out_of_stock %}
+                        <tr>
+                            <td><code>{{ p.product_code }}</code></td>
+                            <td class="fw-medium">{{ p.name }}</td>
+                            <td class="fw-bold text-danger">0</td>
+                            <td>{{ p.min_stock_level }}</td>
+                            <td><span class="badge bg-danger">Out of Stock</span></td>
+                        </tr>
+                        {% endfor %}
+                        {% for p in low_stock %}
+                        <tr>
+                            <td><code>{{ p.product_code }}</code></td>
+                            <td class="fw-medium">{{ p.name }}</td>
+                            <td class="fw-bold text-warning">{{ p.quantity }}</td>
+                            <td>{{ p.min_stock_level }}</td>
+                            <td><span class="badge bg-warning text-dark">Low Stock</span></td>
+                        </tr>
+                        {% endfor %}
+                        {% for e in expiring %}
+                        <tr>
+                            <td><code>{{ e.product_code }}</code></td>
+                            <td class="fw-medium">{{ e.name }}</td>
+                            <td>{{ e.quantity }}</td>
+                            <td>{{ e.expiry_date }}</td>
+                            <td>
+                                <span class="badge {% if e.is_expired %}bg-danger{% else %}bg-info text-dark{% endif %}">
+                                    {{ 'Expired' if e.is_expired else 'Expiring Soon' }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not out_of_stock and not low_stock and not expiring %}
+                        <tr><td colspan="5" class="text-center py-4 text-muted">All stock levels and expiry dates are healthy!</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Movement History -->
+<div class="card">
+    <div class="card-header"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Stock Movement Audit Log</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="movementsTable">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Product</th>
+                    <th>Type</th>
+                    <th>Change</th>
+                    <th>Before &rarr; After</th>
+                    <th>Reference</th>
+                    <th>Reason</th>
+                    <th>User</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movements %}
+                <tr>
+                    <td class="small text-muted">{{ m.created_at }}</td>
+                    <td>
+                        <span class="fw-medium">{{ m.product_name }}</span>
+                        <small class="text-muted d-block">{{ m.product_code }}</small>
+                    </td>
+                    <td>
+                        {% if m.movement_type == 'IN' %}
+                        <span class="badge bg-success-subtle text-success">IN</span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger">OUT</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-bold {% if m.quantity_change > 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ '+' if m.quantity_change > 0 else '' }}{{ m.quantity_change }}
+                    </td>
+                    <td class="small">{{ m.previous_quantity }} &rarr; <strong>{{ m.new_quantity }}</strong></td>
+                    <td><span class="badge bg-light text-dark border">{{ m.reference_type }} {{ m.reference_id }}</span></td>
+                    <td class="small text-muted">{{ m.reason }}</td>
+                    <td class="small">{{ m.username }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">No stock movements recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+initSmartTable("movementsTable", 12);
+</script>
+{% endblock %}

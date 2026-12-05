@@ -1,0 +1,5 @@
+product_code,name,category,description,purchase_price,selling_price,quantity,min_stock_level,supplier,manufacturing_date,expiry_date
+PRD-2001,Noise Cancelling Headphones,Electronics,Over-ear Bluetooth ANC headphones,75.00,149.99,22,8,Apex Tech Distributors,,
+PRD-2002,Standing Desk Converter,Office Supplies,Dual-tier adjustable sit-stand riser,85.00,169.00,14,5,Metro Office Wholesale,,
+PRD-2003,Cold Brew Coffee Pack (12ct),Beverages & Pantry,Ready-to-drink unsweetened cold brew cans,14.00,27.50,30,10,FreshBrew & Pantry Co.,2026-09-01,2027-03-01
+PRD-2004,Digital Laser Distance Meter,Hardware & Tools,50m rechargeable laser measure tool,24.00,49.99,19,6,IronClad Hardware Supply,,

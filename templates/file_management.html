@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}File Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">File Handling & Data Management</h4>
+        <p class="text-muted small mb-0">CSV import/export, JSON settings & inventory bundles, TXT activity logs, and SQLite backups</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- CSV Export & Import -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="fa-solid fa-file-csv text-success me-2"></i>CSV Operations</div>
+            <div class="card-body">
+                <h6 class="small fw-bold text-uppercase text-muted mb-2">Export Reports to CSV</h6>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a href="{{ url_for('export_report', report_type='products') }}" class="btn btn-sm btn-outline-primary">Products CSV</a>
+                    <a href="{{ url_for('export_report', report_type='sales') }}" class="btn btn-sm btn-outline-primary">Sales CSV</a>
+                    <a href="{{ url_for('export_report', report_type='purchases') }}" class="btn btn-sm btn-outline-primary">Purchases CSV</a>
+                    <a href="{{ url_for('export_report', report_type='stock') }}" class="btn btn-sm btn-outline-primary">Stock CSV</a>
+                </div>
+
+                <hr>
+                <h6 class="small fw-bold text-uppercase text-muted mb-2">Bulk Import Products from CSV</h6>
+                <p class="small text-muted mb-2">Required columns: <code>product_code, name, category, purchase_price, selling_price, quantity</code></p>
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="import_csv">
+                    <div class="mb-2">
+                        <input type="file" name="csv_file" accept=".csv" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="skip_duplicates" id="skipDup" checked>
+                        <label class="form-check-label small" for="skipDup">Skip duplicate Product IDs</label>
+                    </div>
+                    <button type="submit" class="btn btn-gradient btn-sm">
+                        <i class="fa-solid fa-upload me-1"></i>Validate & Import CSV
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- JSON & Database Backup -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="fa-solid fa-database text-purple me-2"></i>JSON & SQLite Backup / Restore</div>
+            <div class="card-body">
+                <h6 class="small fw-bold text-uppercase text-muted mb-2">JSON Export & Import</h6>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a href="{{ url_for('export_json', include_inventory='1') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fa-solid fa-download me-1"></i>Export Settings + Inventory JSON
+                    </a>
+                    <a href="{{ url_for('export_json', include_inventory='0') }}" class="btn btn-sm btn-outline-secondary">
+                        Export Settings Only
+                    </a>
+                </div>
+                <form method="POST" enctype="multipart/form-data" class="mb-4">
+                    <input type="hidden" name="action" value="import_json">
+                    <div class="input-group input-group-sm">
+                        <input type="file" name="json_file" accept=".json" class="form-control" required>
+                        <button type="submit" class="btn btn-primary">Import JSON</button>
+                    </div>
+                </form>
+
+                <hr>
+                <h6 class="small fw-bold text-uppercase text-muted mb-2">SQLite Database Backup & Restore</h6>
+                {% if current_user.role == 'admin' %}
+                <div class="mb-3">
+                    <a href="{{ url_for('backup_db') }}" class="btn btn-sm btn-success">
+                        <i class="fa-solid fa-shield-halved me-1"></i>Create & Download DB Backup
+                    </a>
+                </div>
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="restore_db">
+                    <div class="input-group input-group-sm">
+                        <input type="file" name="db_file" accept=".db,.sqlite,.sqlite3" class="form-control" required>
+                        <button type="submit" class="btn btn-warning">Restore DB</button>
+                    </div>
+                </form>
+                {% else %}
+                <p class="small text-muted mb-0">Database backup and restore are restricted to administrators.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Generated Files Browser -->
+<div class="row g-4 mb-4">
+    {% for folder_key, title in [('exports', 'Generated Exports (CSV/JSON)'), ('invoices', 'Saved Invoice Files (TXT)'), ('backups', 'Database Backups (.db)')] %}
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header small fw-bold">{{ title }}</div>
+            <div class="card-body p-0" style="max-height: 220px; overflow-y: auto;">
+                <ul class="list-group list-group-flush">
+                    {% for f in managed_files[folder_key] %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent small">
+                        <div class="text-truncate me-2" style="max-width: 190px;" title="{{ f.name }}">
+                            <div class="fw-medium text-truncate">{{ f.name }}</div>
+                            <small class="text-muted">{{ f.size_kb }} KB &middot; {{ f.modified[:16] }}</small>
+                        </div>
+                        <a href="{{ url_for('download_managed_file', folder=folder_key, filename=f.name) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fa-solid fa-download"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-center text-muted small py-3 bg-transparent">No files yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- TXT Activity Log Viewer -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-file-lines text-info me-2"></i>System Activity & Error Logs (logs/activity.log)</span>
+        {% if current_user.role == 'admin' %}
+        <form method="POST" class="d-inline">
+            <input type="hidden" name="action" value="clear_logs">
+            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Clear all log entries?')">Clear Logs</button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="card-body bg-dark text-light font-monospace small p-3" style="max-height: 280px; overflow-y: auto; border-radius: 0 0 14px 14px;">
+        {% for line in logs %}
+        <div class="{% if '[ERROR]' in line %}text-danger{% elif '[WARNING]' in line %}text-warning{% else %}text-info{% endif %}">{{ line }}</div>
+        {% else %}
+        <div class="text-muted">No log entries recorded yet.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

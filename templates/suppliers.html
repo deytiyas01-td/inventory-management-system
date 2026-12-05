@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Supplier Management</h4>
+        <p class="text-muted small mb-0">Manage vendor contacts, supplied products, and purchase history</p>
+    </div>
+    <button class="btn btn-gradient btn-sm px-3" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+        <i class="fa-solid fa-plus me-1"></i>Add Supplier
+    </button>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-2">
+            <div class="col-md-10">
+                <input type="text" name="search" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Search suppliers by name, contact person, phone, or email...">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Search</button>
+                <a href="{{ url_for('suppliers') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Supplier Name</th>
+                    <th>Contact Person</th>
+                    <th>Phone & Email</th>
+                    <th>Products</th>
+                    <th>Total Purchased</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in suppliers %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ s.name }}</div>
+                        <small class="text-muted">{{ s.address }}</small>
+                    </td>
+                    <td>{{ s.contact_person or '—' }}</td>
+                    <td class="small">
+                        <div><i class="fa-solid fa-phone me-1 text-muted"></i>{{ s.phone }}</div>
+                        {% if s.email %}<div><i class="fa-solid fa-envelope me-1 text-muted"></i>{{ s.email }}</div>{% endif %}
+                    </td>
+                    <td><span class="badge bg-info-subtle text-info">{{ s.product_count }} items</span></td>
+                    <td class="fw-semibold">{{ app_settings.currency_symbol }}{{ "%.2f"|format(s.total_purchased) }}</td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-outline-info" onclick="viewSupplier({{ s.id }})" title="View Products & Purchases">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary"
+                            onclick='editSupplier({{ s | tojson }})' title="Edit">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <form id="del-sup-{{ s.id }}" action="{{ url_for('remove_supplier', supplier_id=s.id) }}" method="POST" class="d-inline">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDelete('del-sup-{{ s.id }}', '{{ s.name|e }}')">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No suppliers found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Supplier Modal -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" class="modal-content">
+            <input type="hidden" name="action" value="create">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Add New Supplier</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Supplier Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Contact Person</label>
+                    <input type="text" name="contact_person" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Phone <span class="text-danger">*</span></label>
+                    <input type="text" name="phone" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Email</label>
+                    <input type="email" name="email" class="form-control">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Address</label>
+                    <input type="text" name="address" class="form-control">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    <textarea name="notes" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-gradient btn-sm">Save Supplier</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Supplier Modal -->
+<div class="modal fade" id="editSupplierModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" class="modal-content">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="supplier_id" id="editSupId">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Edit Supplier</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Supplier Name</label>
+                    <input type="text" name="name" id="editSupName" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Contact Person</label>
+                    <input type="text" name="contact_person" id="editSupContact" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Phone</label>
+                    <input type="text" name="phone" id="editSupPhone" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Email</label>
+                    <input type="email" name="email" id="editSupEmail" class="form-control">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Address</label>
+                    <input type="text" name="address" id="editSupAddress" class="form-control">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    <textarea name="notes" id="editSupNotes" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-gradient btn-sm">Update Supplier</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Supplier Details Modal -->
+<div class="modal fade" id="viewSupplierModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold" id="viewSupTitle">Supplier Details</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="small text-uppercase text-muted fw-bold mb-2">Supplied Products</h6>
+                <div id="viewSupProducts" class="mb-4"></div>
+                <h6 class="small text-uppercase text-muted fw-bold mb-2">Purchase History</h6>
+                <div id="viewSupPurchases"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editSupplier(s) {
+    document.getElementById('editSupId').value = s.id;
+    document.getElementById('editSupName').value = s.name || '';
+    document.getElementById('editSupContact').value = s.contact_person || '';
+    document.getElementById('editSupPhone').value = s.phone || '';
+    document.getElementById('editSupEmail').value = s.email || '';
+    document.getElementById('editSupAddress').value = s.address || '';
+    document.getElementById('editSupNotes').value = s.notes || '';
+    new bootstrap.Modal(document.getElementById('editSupplierModal')).show();
+}
+
+function viewSupplier(id) {
+    fetch(`/api/suppliers/${id}`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('viewSupTitle').textContent = data.supplier.name;
+            let pHtml = data.products.length
+                ? '<ul class="list-group list-group-sm">' + data.products.map(p => `<li class="list-group-item d-flex justify-content-between"><span>${p.name} (${p.product_code})</span><span class="badge bg-secondary">Stock: ${p.quantity}</span></li>`).join('') + '</ul>'
+                : '<p class="text-muted small">No products assigned to this supplier.</p>';
+            document.getElementById('viewSupProducts').innerHTML = pHtml;
+
+            let puHtml = data.purchases.length
+                ? '<ul class="list-group list-group-sm">' + data.purchases.map(pu => `<li class="list-group-item d-flex justify-content-between"><a href="/purchases/invoice/${pu.id}">${pu.invoice_number}</a><span>${pu.purchase_date.slice(0,10)} &middot; <strong>$${pu.total_amount.toFixed(2)}</strong></span></li>`).join('') + '</ul>'
+                : '<p class="text-muted small">No purchase orders recorded yet.</p>';
+            document.getElementById('viewSupPurchases').innerHTML = puHtml;
+
+            new bootstrap.Modal(document.getElementById('viewSupplierModal')).show();
+        });
+}
+</script>
+{% endblock %}

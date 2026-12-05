@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Sales & Billing</h4>
+        <p class="text-muted small mb-0">Create customer invoices, apply discounts/taxes, and automatically deduct stock</p>
+    </div>
+    <a href="{{ url_for('export_report', report_type='sales') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-file-csv me-1"></i>Export Sales CSV
+    </a>
+</div>
+
+<!-- Create Sale Form -->
+<div class="card mb-4">
+    <div class="card-header"><i class="fa-solid fa-cash-register text-success me-2"></i>New Sales Transaction</div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Customer Name</label>
+                    <input type="text" name="customer_name" class="form-control" value="Walk-in Customer" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Customer Phone</label>
+                    <input type="text" name="customer_phone" class="form-control" placeholder="Optional">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Payment Method</label>
+                    <select name="payment_method" class="form-select">
+                        <option value="Cash">Cash</option>
+                        <option value="Card">Card</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="UPI / Digital">UPI / Digital</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-bordered align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 45%;">Product (In Stock)</th>
+                            <th style="width: 18%;">Quantity</th>
+                            <th style="width: 18%;">Unit Price ({{ app_settings.currency_symbol }})</th>
+                            <th style="width: 14%;">Subtotal</th>
+                            <th style="width: 5%;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="saleRows">
+                        <tr>
+                            <td>
+                                <select name="product_id[]" class="form-select form-select-sm prod-select" required onchange="onSaleProdChange(this)">
+                                    <option value="">Select Product...</option>
+                                    {% for p in products %}
+                                    {% if p.quantity > 0 %}
+                                    <option value="{{ p.id }}" data-price="{{ p.selling_price }}" data-stock="{{ p.quantity }}">
+                                        {{ p.product_code }} - {{ p.name }} (Avail: {{ p.quantity }})
+                                    </option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td><input type="number" name="quantity[]" class="form-control form-control-sm qty-input" min="1" value="1" required oninput="recalcSale()"></td>
+                            <td><input type="number" name="unit_price[]" class="form-control form-control-sm price-input" step="0.01" min="0" value="0.00" required oninput="recalcSale()"></td>
+                            <td class="fw-semibold line-sub">{{ app_settings.currency_symbol }}0.00</td>
+                            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSaleRow(this)"><i class="fa-solid fa-xmark"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-2" onclick="addSaleRow()">
+                        <i class="fa-solid fa-plus me-1"></i>Add Product Row
+                    </button>
+                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional invoice notes...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Discount (%)</label>
+                    <input type="number" name="discount_percent" id="discPct" class="form-control form-control-sm" min="0" max="100" step="0.1" value="0" oninput="recalcSale()">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Tax (%)</label>
+                    <input type="number" name="tax_percent" id="taxPct" class="form-control form-control-sm" min="0" max="100" step="0.1" value="{{ app_settings.default_tax_rate }}" oninput="recalcSale()">
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <div class="small text-muted">Subtotal: <span id="saleSubtotal">{{ app_settings.currency_symbol }}0.00</span></div>
+                    <div class="fs-5 fw-bold mb-2">Grand Total: <span class="text-success" id="saleGrandTotal">{{ app_settings.currency_symbol }}0.00</span></div>
+                    <button type="submit" class="btn btn-gradient px-4">
+                        <i class="fa-solid fa-receipt me-1"></i>Complete Sale & Generate Invoice
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Sales History -->
+<div class="card">
+    <div class="card-header">Sales History</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="salesTable">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Payment</th>
+                    <th>Subtotal</th>
+                    <th>Discount</th>
+                    <th>Tax</th>
+                    <th>Grand Total</th>
+                    <th class="text-end">Invoice</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sales %}
+                <tr>
+                    <td class="fw-semibold">{{ s.invoice_number }}</td>
+                    <td class="small text-muted">{{ s.sale_date[:16] }}</td>
+                    <td>{{ s.customer_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ s.payment_method }}</span></td>
+                    <td>{{ app_settings.currency_symbol }}{{ "%.2f"|format(s.subtotal) }}</td>
+                    <td class="text-danger">-{{ app_settings.currency_symbol }}{{ "%.2f"|format(s.discount_amount) }}</td>
+                    <td class="text-muted">+{{ app_settings.currency_symbol }}{{ "%.2f"|format(s.tax_amount) }}</td>
+                    <td class="fw-bold text-success">{{ app_settings.currency_symbol }}{{ "%.2f"|format(s.grand_total) }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('sale_invoice', sale_id=s.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fa-solid fa-print me-1"></i>Print
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center py-4 text-muted">No sales recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const curr = {{ app_settings.currency_symbol | tojson }};
+initSmartTable("salesTable", 10);
+
+function onSaleProdChange(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    const price = opt.getAttribute('data-price') || '0.00';
+    const maxStock = opt.getAttribute('data-stock') || '';
+    const row = sel.closest('tr');
+    row.querySelector('.price-input').value = parseFloat(price).toFixed(2);
+    const qtyInput = row.querySelector('.qty-input');
+    if (maxStock) qtyInput.max = maxStock;
+    recalcSale();
+}
+
+function addSaleRow() {
+    const tbody = document.getElementById('saleRows');
+    const clone = tbody.rows[0].cloneNode(true);
+    clone.querySelector('.prod-select').selectedIndex = 0;
+    clone.querySelector('.qty-input').value = 1;
+    clone.querySelector('.qty-input').removeAttribute('max');
+    clone.querySelector('.price-input').value = '0.00';
+    clone.querySelector('.line-sub').textContent = curr + '0.00';
+    tbody.appendChild(clone);
+}
+
+function removeSaleRow(btn) {
+    const tbody = document.getElementById('saleRows');
+    if (tbody.rows.length > 1) {
+        btn.closest('tr').remove();
+        recalcSale();
+    }
+}
+
+function recalcSale() {
+    let subTotal = 0;
+    document.querySelectorAll('#saleRows tr').forEach(row => {
+        const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+        const price = parseFloat(row.querySelector('.price-input').value) || 0;
+        const lineSub = qty * price;
+        row.querySelector('.line-sub').textContent = curr + lineSub.toFixed(2);
+        subTotal += lineSub;
+    });
+    const discPct = parseFloat(document.getElementById('discPct').value) || 0;
+    const taxPct = parseFloat(document.getElementById('taxPct').value) || 0;
+    const discAmt = subTotal * (discPct / 100);
+    const taxable = Math.max(0, subTotal - discAmt);
+    const taxAmt = taxable * (taxPct / 100);
+    const grand = taxable + taxAmt;
+
+    document.getElementById('saleSubtotal').textContent = curr + subTotal.toFixed(2);
+    document.getElementById('saleGrandTotal').textContent = curr + grand.toFixed(2);
+}
+</script>
+{% endblock %}

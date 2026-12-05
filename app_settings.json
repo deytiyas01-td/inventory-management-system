@@ -1,0 +1,12 @@
+{
+    "business_name": "SmartStock Pro",
+    "business_tagline": "Smart Inventory & Supply Chain Suite",
+    "business_address": "120 Commerce Avenue, Tech Park, Suite 400",
+    "business_phone": "+1 (555) 234-5678",
+    "business_email": "support@smartstockpro.local",
+    "currency_symbol": "$",
+    "default_tax_rate": 8.0,
+    "low_stock_default": 10,
+    "expiry_warning_days": 30,
+    "theme": "light"
+}
